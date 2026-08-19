@@ -1,3 +1,5 @@
+require('dotenv').config();
+
 const express = require('express');
 const { callAI } = require('./callAI');
 const fs = require('fs');
@@ -16,6 +18,7 @@ app.get('/health', (req, res) => {
 // POST /review route
 app.post('/review', async (req, res) => {
     const { code } = req.body;
+
     if (!code) {
         return res.status(400).json({ error: 'No code content provided' });
     }
@@ -25,10 +28,17 @@ app.post('/review', async (req, res) => {
         const systemPrompt = fs.readFileSync(promptPath, 'utf8');
 
         const feedback = await callAI(systemPrompt, code);
+
         res.json({ feedback });
     } catch (error) {
-        console.error('Code review error:', error.message);
-        res.status(500).json({ error: 'AI Review failed. Check your API key and network.' });
+        console.error(
+            'Code review error:',
+            error.response?.data || error.message
+        );
+
+        res.status(500).json({
+            error: error.response?.data || error.message
+        });
     }
 });
 
